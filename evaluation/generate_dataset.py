@@ -66,12 +66,16 @@ def fetch_chunks_from_qdrant() -> list:
 
 def generate_qa_for_chunk(chunk: dict, client: anthropic.Anthropic) -> list:
     prompt = format_prompt(chunk)
-    message = client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=1024,
-        messages=[{"role": "user", "content": prompt}]
-    )
-    raw = message.content[0].text
+    try:
+        message = client.messages.create(
+            model="claude-sonnet-4-6",
+            max_tokens=1024,
+            messages=[{"role": "user", "content": prompt}]
+        )
+        raw = message.content[0].text
+    except Exception as e:
+        print(f"  [WARNING] API error for chunk {chunk.get('doc_name', '?')} p.{chunk.get('page_num', '?')}: {e}")
+        return []
     pairs = parse_claude_response(raw)
     for pair in pairs:
         pair["id"] = str(uuid.uuid4())[:8]
