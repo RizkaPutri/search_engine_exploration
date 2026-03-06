@@ -35,7 +35,7 @@ Jangan tambahkan teks lain di luar JSON."""
 
 
 def parse_claude_response(raw: str) -> list:
-    match = re.search(r'\[.*?\]', raw, re.DOTALL)
+    match = re.search(r'\[.*\]', raw, re.DOTALL)
     if not match:
         return []
     try:
@@ -69,7 +69,7 @@ def generate_qa_for_chunk(chunk: dict, client: anthropic.Anthropic) -> list:
     try:
         message = client.messages.create(
             model="claude-sonnet-4-6",
-            max_tokens=1024,
+            max_tokens=2048,
             messages=[{"role": "user", "content": prompt}]
         )
         raw = message.content[0].text
@@ -78,7 +78,7 @@ def generate_qa_for_chunk(chunk: dict, client: anthropic.Anthropic) -> list:
         return []
     pairs = parse_claude_response(raw)
     for pair in pairs:
-        pair["id"] = str(uuid.uuid4())[:8]
+        pair["id"] = str(uuid.uuid4())
         pair["source_doc"] = chunk.get("doc_name", "unknown")
         pair["page_num"] = chunk.get("page_num", None)
         pair["status"] = "needs_review"
@@ -86,7 +86,10 @@ def generate_qa_for_chunk(chunk: dict, client: anthropic.Anthropic) -> list:
 
 
 def main():
-    anthropic_client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+    api_key = os.getenv("ANTHROPIC_API_KEY")
+    if not api_key:
+        raise EnvironmentError("ANTHROPIC_API_KEY environment variable is not set. Check your .env file.")
+    anthropic_client = anthropic.Anthropic(api_key=api_key)
     print("Fetching chunks from Qdrant...")
     chunks = fetch_chunks_from_qdrant()
     print(f"Found {len(chunks)} text chunks")
